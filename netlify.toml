@@ -1,0 +1,15 @@
+[build]
+  # O projeto fica na raiz. Substitui o "Base directory" antigo da tela do Netlify.
+  base = "/"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/painel"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
