@@ -1,6 +1,7 @@
 import styled, { css } from 'styled-components';
-import { Link } from 'react-router-dom';
+import { curva, surgirFilhos } from '../motion';
 import { colors, fonts, gutter } from '../theme';
+import Ligacao from './Ligacao';
 
 export const Faixa = styled.section`
   padding: clamp(48px, 7vw, 96px) ${gutter};
@@ -54,7 +55,8 @@ const base = css`
   font: 600 17px ${fonts.texto};
   text-align: center;
   text-decoration: none;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.2s, color 0.2s, transform 0.3s ${curva};
+  &:active { transform: scale(0.97); }
 `;
 
 const cheio = css`
@@ -67,9 +69,9 @@ const cheio = css`
 
 export const Botao = styled.button`${cheio}`;
 export const BotaoLink = styled.a`${cheio}`;
-export const BotaoRota = styled(Link)`${cheio}`;
+export const BotaoRota = styled(Ligacao)`${cheio}`;
 
-export const BotaoContorno = styled(Link)`
+export const BotaoContorno = styled(Ligacao)`
   ${base}
   border: 2px solid ${colors.araucaria};
   color: ${colors.araucaria};
@@ -85,6 +87,8 @@ export const BotaoTexto = styled.button`
   font: 500 16px ${fonts.texto};
   text-decoration: underline;
   text-underline-offset: 3px;
+  transition: text-underline-offset 0.2s;
+  &:hover { text-underline-offset: 6px; }
 `;
 
 export const Rotulo = styled.label`
@@ -122,6 +126,8 @@ export const Opcao = styled.button`
   background: transparent;
   color: ${colors.pedra};
   font: 600 16px ${fonts.texto};
+  transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.3s ${curva};
+  &:active { transform: scale(0.96); }
   &:hover { background: rgba(255, 255, 255, 0.1); }
   &[aria-pressed='true'] {
     border-color: ${colors.ipe};
@@ -134,7 +140,9 @@ export const Grade = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 48px 28px;
+  ${surgirFilhos}
 `;
+
 
 export const Avatar = styled.img`
   flex: none;

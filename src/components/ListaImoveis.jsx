@@ -1,5 +1,6 @@
 import styled, { keyframes } from 'styled-components';
 import ImovelCard from './ImovelCard/ImovelCard';
+import { revelar } from '../motion';
 import { Botao, Grade, Pilha, Texto } from './ui.styles';
 import { colors } from '../theme';
 
@@ -11,7 +12,7 @@ const Vaga = styled.div`
   animation: ${pulsar} 1.6s ease-in-out infinite;
 `;
 
-export default function ListaImoveis({ imoveis, erro, tentarDeNovo }) {
+export default function ListaImoveis({ imoveis, erro, tentarDeNovo, ...cartao }) {
   if (erro) {
     return (
       <Pilha $alinhar="flex-start" role="alert">
@@ -20,6 +21,6 @@ export default function ListaImoveis({ imoveis, erro, tentarDeNovo }) {
       </Pilha>
     );
   }
-  if (!imoveis) return <Grade role="status" aria-label="Carregando imóveis">{[1, 2, 3].map((n) => <Vaga key={n} />)}</Grade>;
-  return <Grade>{imoveis.map((i) => <ImovelCard key={i._id} imovel={i} />)}</Grade>;
+  if (!imoveis) return <Grade key="carregando" data-visivel="" role="status" aria-label="Carregando imóveis">{[1, 2, 3].map((n) => <Vaga key={n} />)}</Grade>;
+  return <Grade key="lista" ref={revelar}>{imoveis.map((i) => <ImovelCard key={i._id} imovel={i} {...cartao} />)}</Grade>;
 }

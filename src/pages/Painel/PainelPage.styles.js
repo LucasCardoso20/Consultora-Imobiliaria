@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { comMovimento, curva, surgirQuadros } from '../../motion';
 import { colors, fonts, gutter } from '../../theme';
 
 export const Topo = styled.header`
@@ -139,6 +140,7 @@ export const Aviso = styled.p`
   background: ${(p) => (p.$erro ? '#FBE3DF' : colors.nevoa)};
   color: ${(p) => (p.$erro ? '#7A1C10' : colors.araucaria)};
   font-weight: 500;
+  ${comMovimento`animation: ${surgirQuadros} 0.4s ${curva};`}
 `;
 
 export const Rodape = styled.div`

@@ -1,20 +1,25 @@
+import { useLocation, useViewTransitionState } from 'react-router-dom';
 import FotoImovel from '../FotoImovel';
 import { localTexto, negocioTexto, precoTexto, resumo } from '../../lib/format';
 import { useFavoritos } from '../../lib/useFavoritos';
 import { Cartao, Moldura, Favorito, Dados, Topo, Nome, Resumo, Preco } from './ImovelCard.styles';
 
-export default function ImovelCard({ imovel }) {
+// `emFiltro` faz o cartão deslizar quando a lista muda. `ligarFoto` leva a foto até a página do imóvel.
+export default function ImovelCard({ imovel, emFiltro, ligarFoto = true }) {
   const { favoritos, alternar } = useFavoritos();
+  const destino = `/imoveis/${imovel.slug}`;
+  const abrindo = useViewTransitionState(destino);
+  const { pathname } = useLocation();
   const salvo = favoritos.includes(imovel._id);
 
   return (
-    <Cartao>
-      <Moldura>
+    <Cartao style={emFiltro ? { viewTransitionName: `im-${imovel._id}`, viewTransitionClass: 'cartao' } : undefined}>
+      <Moldura style={abrindo && ligarFoto ? { viewTransitionName: 'foto-imovel' } : undefined}>
         <FotoImovel imovel={imovel} foto={imovel.fotos[0]} sizes="(max-width: 700px) 92vw, 400px" alt="" />
       </Moldura>
       <Dados>
         <Topo><span>{localTexto(imovel)}</span><span>{negocioTexto(imovel)}</span></Topo>
-        <h3><Nome to={`/imoveis/${imovel.slug}`}>{imovel.titulo}</Nome></h3>
+        <h3><Nome to={destino} state={{ daLista: pathname === '/imoveis' }}>{imovel.titulo}</Nome></h3>
         <Resumo>{resumo(imovel)}</Resumo>
         <Preco>{precoTexto(imovel)}</Preco>
       </Dados>

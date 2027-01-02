@@ -1,5 +1,6 @@
 import styled from 'styled-components';
-import { Link } from 'react-router-dom';
+import Ligacao from '../Ligacao';
+import { curva, mola } from '../../motion';
 import { colors, fonts } from '../../theme';
 
 export const Cartao = styled.article`
@@ -18,9 +19,10 @@ export const Moldura = styled.div`
     width: 100%;
     aspect-ratio: 3 / 2;
     object-fit: cover;
-    transition: transform 0.4s ease;
   }
-  ${Cartao}:hover & img { transform: scale(1.03); }
+  transition: transform 0.4s ${curva};
+  @media (hover: hover) { ${Cartao}:hover & img { transform: scale(1.05); } }
+  ${Cartao}:active & { transform: scale(0.985); }
 `;
 
 export const Favorito = styled.button`
@@ -36,7 +38,9 @@ export const Favorito = styled.button`
   border: 0;
   border-radius: 50%;
   background: ${colors.branco};
-  svg { fill: none; stroke: ${colors.araucaria}; stroke-width: 1.8; }
+  svg { fill: transparent; stroke: ${colors.araucaria}; stroke-width: 1.8; transition: fill 0.2s, transform 0.5s ${mola}; }
+  &:hover svg { transform: scale(1.14); }
+  &:active svg { transform: scale(0.7); transition-duration: 0.1s; }
   &[aria-pressed='true'] svg { fill: ${colors.ipe}; }
 `;
 
@@ -55,12 +59,14 @@ export const Topo = styled.p`
   color: ${colors.cinza};
 `;
 
-export const Nome = styled(Link)`
+export const Nome = styled(Ligacao)`
   font: 500 22px / 1.2 ${fonts.titulo};
   text-decoration: none;
   /* O link cobre o cartão inteiro. */
   &::after { content: ''; position: absolute; inset: 0; }
-  ${Cartao}:hover & { text-decoration: underline; text-underline-offset: 4px; }
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat;
+  transition: background-size 0.45s ${curva};
+  ${Cartao}:hover & { background-size: 100% 2px; }
 `;
 
 export const Resumo = styled.p`

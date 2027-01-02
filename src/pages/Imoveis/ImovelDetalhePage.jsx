@@ -1,45 +1,22 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import FotoImovel from '../../components/FotoImovel';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import Galeria from '../../components/Galeria';
+import ValorAnimado from '../../components/ValorAnimado';
 import ListaImoveis from '../../components/ListaImoveis';
 import { Avatar, BotaoLink, BotaoTexto, Faixa, Linha, Opcao, Pilha, Texto, Titulo, TituloPagina } from '../../components/ui.styles';
 import { ehAluguel, ehTerreno, negocioTexto, precoTexto, proximasVisitas, reais, resumo, zap } from '../../lib/format';
 import { opcoesDe, varia, vizinha } from '../../lib/opcoes';
 import { useFavoritos } from '../../lib/useFavoritos';
 import { useImoveis } from '../../lib/useImoveis';
+import { revelar } from '../../motion';
 import { useTitulo } from '../../lib/useTitulo';
 import { colors } from '../../theme';
 import retrato from '../../assets/marilda-retrato.jpg';
 import NaoEncontradaPage from '../NaoEncontradaPage';
 import {
-  Voltar, PrecoGrande, FotoPrincipal, Miniaturas, Miniatura, Corpo, Principal, Lateral, ListaFatos, Fato, Custo,
-  Visita, VisitaTopo, Dupla, Periodo, Passo, Opcoes, OpcaoImovel,
+  Voltar, PrecoGrande, Corpo, Principal, Lateral, ListaFatos, Fato, Custo,
+  Visita, VisitaTopo, Dupla, Periodo, Passo, Numero, Opcoes, OpcaoImovel,
 } from './ImovelDetalhePage.styles';
-
-function Galeria({ imovel }) {
-  const [atual, setAtual] = useState(0);
-  const { fotos } = imovel;
-
-  return (
-    <Pilha $gap={12}>
-      <FotoPrincipal>
-        <FotoImovel
-          imovel={imovel} foto={fotos[atual]} sizes="(max-width: 1240px) 92vw, 1240px"
-          loading="eager" alt={fotos.length > 1 ? `${imovel.titulo}, foto ${atual + 1} de ${fotos.length}` : imovel.titulo}
-        />
-      </FotoPrincipal>
-      {fotos.length > 1 && (
-        <Miniaturas>
-          {fotos.map((f, n) => (
-            <Miniatura key={f} type="button" aria-pressed={n === atual} aria-label={`Ver foto ${n + 1}`} onClick={() => setAtual(n)}>
-              <FotoImovel imovel={imovel} foto={f} sizes="150px" alt="" />
-            </Miniatura>
-          ))}
-        </Miniaturas>
-      )}
-    </Pilha>
-  );
-}
 
 function AgendarVisita({ imovel, opcao }) {
   const [visitas] = useState(() => proximasVisitas(6));
@@ -80,7 +57,7 @@ function Fatos({ imovel, atual, aoEscolher }) {
   ].filter(([campo]) => atual[campo] > 0 || varia(imovel, campo) || (campo === 'quartos' && atual.quartos === 0));
 
   return (
-    <ListaFatos aria-live="polite">
+    <ListaFatos ref={revelar} aria-live="polite">
       {fatos.map(([campo, um, varios, nome]) => {
         const valor = atual[campo];
         const studio = campo === 'quartos' && valor === 0;
@@ -92,7 +69,7 @@ function Fatos({ imovel, atual, aoEscolher }) {
           <Fato key={campo}>
             <dt>{studio ? 'sem quarto separado' : valor === 1 ? um : varios}</dt>
             <dd>
-              {studio ? 'Studio' : valor?.toLocaleString('pt-BR') ?? '-'}
+              <Numero key={valor}>{studio ? 'Studio' : valor?.toLocaleString('pt-BR') ?? '-'}</Numero>
               {nome && varia(imovel, campo) && <span>{passo(-1, 'Menos', '−')}{passo(1, 'Mais', '+')}</span>}
             </dd>
           </Fato>
@@ -134,7 +111,7 @@ function Detalhe({ imovel, imoveis }) {
             <TituloPagina>{imovel.titulo}</TituloPagina>
             <Texto $tamanho={18} $cor={colors.cinza}>{[imovel.bairro, imovel.cidade].filter(Boolean).join(', ')}. {negocioTexto(imovel)}</Texto>
           </Pilha>
-          <PrecoGrande aria-live="polite">{precoDe(atual)}</PrecoGrande>
+          <PrecoGrande><ValorAnimado valor={preco} texto={precoDe(atual)} /></PrecoGrande>
         </Linha>
         <Galeria imovel={imovel} />
         <Corpo>
@@ -169,7 +146,7 @@ function Detalhe({ imovel, imoveis }) {
       {outros.length > 0 && (
         <Pilha $gap={28} style={{ marginTop: 72 }}>
           <Titulo>Outros imóveis para ver</Titulo>
-          <ListaImoveis imoveis={outros} />
+          <ListaImoveis imoveis={outros} ligarFoto={false} />
         </Pilha>
       )}
     </>
@@ -178,14 +155,23 @@ function Detalhe({ imovel, imoveis }) {
 
 export default function ImovelDetalhePage() {
   const { slug } = useParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
   const { imoveis, erro, tentarDeNovo } = useImoveis();
   const imovel = imoveis?.find((i) => i.slug === slug);
+
+  // Quem veio da lista volta para ela com os filtros e a rolagem de antes.
+  const voltar = (e) => {
+    if (!state?.daLista || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    navigate(-1);
+  };
 
   if (imoveis && !imovel) return <NaoEncontradaPage titulo="Este imóvel não está mais disponível" texto="Ele pode ter sido vendido ou alugado. Veja as outras opções de hoje." />;
 
   return (
     <Faixa style={{ paddingTop: 20 }}>
-      <Voltar as={Link} to="/imoveis">Voltar aos imóveis</Voltar>
+      <Voltar to="/imoveis" onClick={voltar}>Voltar aos imóveis</Voltar>
       {imovel ? <Detalhe key={imovel._id} imovel={imovel} imoveis={imoveis} /> : <ListaImoveis imoveis={null} erro={erro} tentarDeNovo={tentarDeNovo} />}
     </Faixa>
   );

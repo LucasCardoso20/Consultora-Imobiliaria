@@ -1,18 +1,21 @@
 import styled from 'styled-components';
+import { linhaTopo, surgirFilhos, tracarFilhos } from '../../motion';
 import { colors, fonts } from '../../theme';
 
 export const Mural = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 48px 40px;
+  ${surgirFilhos}
+  ${tracarFilhos}
 `;
 
 export const Depoimento = styled.figure`
   flex: 1 1 min(${(p) => (p.$unico ? '100%' : '340px')}, 100%);
   min-width: 0;
   margin: 0;
-  padding-top: 24px;
-  border-top: 3px solid ${colors.araucaria};
+  padding-top: 27px;
+  ${linhaTopo(colors.araucaria)}
   display: flex;
   flex-wrap: wrap;
   flex-direction: ${(p) => (p.$unico ? 'row-reverse' : 'column')};

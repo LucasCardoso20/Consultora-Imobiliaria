@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import CampoSelecao from '../../components/CampoSelecao';
+import Petalas from '../../components/Petalas';
 import ListaImoveis from '../../components/ListaImoveis';
 import { AreaTexto, Avatar, Botao, BotaoContorno, BotaoLink, Faixa, Linha, Opcao, Pilha, Rotulo, Texto, Titulo } from '../../components/ui.styles';
 import { etapas, servicos, site } from '../../content/site';
 import { filtrar, negocios, opcoesBairro } from '../../lib/filtros';
 import { plural, zap } from '../../lib/format';
 import { useImoveis } from '../../lib/useImoveis';
+import { revelar } from '../../motion';
 import { useTitulo } from '../../lib/useTitulo';
 import { colors } from '../../theme';
 import ilustracao from '../../assets/ilustra-hero.svg';
@@ -31,7 +33,7 @@ function BuscaRapida({ imoveis }) {
     const p = new URLSearchParams();
     if (negocio !== 'todos') p.set('negocio', negocio);
     if (bairro !== 'todos') p.set('bairro', bairro);
-    navigate(`/imoveis${p.size ? `?${p}` : ''}`);
+    navigate(`/imoveis${p.size ? `?${p}` : ''}`, { viewTransition: true });
   };
 
   return (
@@ -82,7 +84,11 @@ export default function HomePage() {
     <>
       <Abertura>
         <AberturaTexto>
-          <Chamada>Sua próxima casa em Curitiba</Chamada>
+          <Chamada>
+            {'Sua próxima casa em Curitiba'.split(' ').map((palavra, n) => (
+              <Fragment key={palavra}>{n > 0 && ' '}<span><span style={{ animationDelay: `${n * 70}ms` }}>{palavra}</span></span></Fragment>
+            ))}
+          </Chamada>
           <Apresentacao>
             <Avatar $tamanho={84} src={retrato} alt="Retrato de Marilda Souza" />
             <p>A Marilda Souza atende você pessoalmente e acompanha cada visita, do primeiro contato à entrega das chaves.</p>
@@ -91,6 +97,7 @@ export default function HomePage() {
         </AberturaTexto>
         <AberturaImagem>
           <img src={ilustracao} alt="Ilustração de uma casa modernista entre araucárias e um ipê-amarelo florido" />
+          <Petalas />
         </AberturaImagem>
       </Abertura>
 
@@ -129,7 +136,7 @@ export default function HomePage() {
       <Faixa id="como-funciona">
         <Pilha $gap={44}>
           <Titulo>Da primeira conversa à entrega das chaves</Titulo>
-          <Etapas>
+          <Etapas ref={revelar}>
             {etapas.map((e) => <Etapa key={e.titulo}><h3>{e.titulo}</h3><p>{e.texto}</p></Etapa>)}
           </Etapas>
           <Servicos>
@@ -141,7 +148,7 @@ export default function HomePage() {
 
       <Sobre id="sobre">
         <SobreFoto><img src={fotoSobre} alt="Marilda Souza sorrindo, de vestido preto, em uma sala clara" /></SobreFoto>
-        <SobreTexto>
+        <SobreTexto ref={revelar}>
           <Titulo>Marilda Souza, consultora imobiliária</Titulo>
           <Texto>Comprar um imóvel é uma das maiores decisões de uma família. Por isso, a Marilda trabalha perto de cada cliente, fala com clareza sobre o que encontra e respeita o seu tempo.</Texto>
           <Texto>No mercado imobiliário desde 2023, ela já atuou com locação e com vendas. O que mais a realiza é ver como cada imóvel se conecta com a história de quem está chegando.</Texto>

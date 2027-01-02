@@ -1,7 +1,9 @@
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
+import Ligacao from '../../components/Ligacao';
+import { comMovimento, curva, linhaTopo, tracarFilhos } from '../../motion';
 import { colors, fonts } from '../../theme';
 
-export const Voltar = styled.a`
+export const Voltar = styled(Ligacao)`
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -12,31 +14,6 @@ export const Voltar = styled.a`
 
 export const PrecoGrande = styled.p`
   font: 500 clamp(30px, 4vw, 44px) / 1.1 ${fonts.titulo};
-`;
-
-export const FotoPrincipal = styled.div`
-  overflow: hidden;
-  border-radius: 6px;
-  background: ${colors.nevoa};
-  img { width: 100%; height: clamp(260px, 50vw, 640px); object-fit: cover; }
-`;
-
-export const Miniaturas = styled.div`
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  padding: 4px;
-`;
-
-export const Miniatura = styled.button`
-  flex: 0 0 clamp(96px, 12vw, 150px);
-  padding: 0;
-  overflow: hidden;
-  border: 3px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  &[aria-pressed='true'] { border-color: ${colors.ipe}; }
-  img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 `;
 
 export const Corpo = styled.div`
@@ -63,6 +40,7 @@ export const ListaFatos = styled.dl`
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
   gap: 20px;
+  ${tracarFilhos}
 `;
 
 export const Fato = styled.div`
@@ -70,11 +48,19 @@ export const Fato = styled.div`
   flex-direction: column-reverse;
   justify-content: flex-end;
   gap: 2px;
-  padding-top: 12px;
-  border-top: 3px solid ${colors.araucaria};
+  padding-top: 15px;
+  ${linhaTopo(colors.araucaria)}
   dt { font-size: 15px; color: ${colors.cinza}; }
   dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font: 500 32px ${fonts.titulo}; }
   dd span { display: inline-flex; gap: 6px; }
+`;
+
+const rolar = keyframes`from { opacity: 0; transform: translateY(0.45em); }`;
+
+export const Numero = styled.b`
+  display: inline-block;
+  font-weight: inherit;
+  ${comMovimento`animation: ${rolar} 0.35s ${curva};`}
 `;
 
 export const Passo = styled.button`
@@ -86,6 +72,8 @@ export const Passo = styled.button`
   background: transparent;
   color: ${colors.araucaria};
   font: 500 24px/1 ${fonts.texto};
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.3s ${curva};
+  &:active:not(:disabled) { transform: scale(0.9); }
   &:hover:not(:disabled) { background: ${colors.araucaria}; color: ${colors.pedra}; }
   &:disabled { border-color: ${colors.linha}; color: ${colors.borda}; cursor: default; }
 `;
@@ -107,6 +95,8 @@ export const OpcaoImovel = styled.button`
   background: ${colors.branco};
   color: ${colors.basalto};
   text-align: left;
+  transition: background 0.25s, color 0.25s, border-color 0.25s, transform 0.3s ${curva};
+  &:active { transform: scale(0.98); }
   strong { font-weight: 600; }
   strong::first-letter { text-transform: uppercase; }
   &:hover { border-color: ${colors.araucaria}; }
@@ -124,7 +114,7 @@ export const Custo = styled.div`
 
 export const Visita = styled.div`
   position: sticky;
-  top: 24px;
+  top: 96px;
   display: flex;
   flex-direction: column;
   gap: 18px;

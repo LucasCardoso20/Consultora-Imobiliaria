@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import Ligacao from '../Ligacao';
 import { site } from '../../content/site';
 import { zap } from '../../lib/format';
 import { Rodape, Pave, Conteudo, Nome, Links } from './Footer.styles';
@@ -14,7 +14,7 @@ export default function Footer() {
           <p>CRECI/PR {site.creci}</p>
         </div>
         <Links>
-          <Link to="/imoveis">Imóveis</Link>
+          <Ligacao to="/imoveis">Imóveis</Ligacao>
           <a href={zap('Olá, Marilda! Vim pelo site.')} target="_blank" rel="noreferrer">WhatsApp</a>
           <a href={`https://www.instagram.com/${site.instagram}/`} target="_blank" rel="noreferrer">Instagram</a>
           <a href={`mailto:${site.email}`}>E-mail</a>

@@ -8,6 +8,7 @@ import { filtrar, negocios, opcoesBairro, ordens, precos, quartos, tipos } from 
 import { plural, reais, zap } from '../../lib/format';
 import { useFavoritos } from '../../lib/useFavoritos';
 import { useImoveis } from '../../lib/useImoveis';
+import { comTransicao, marcarFiltro } from '../../lib/transicao';
 import { useTitulo } from '../../lib/useTitulo';
 import { Acoes, Filtros, Vazio } from './ImoveisPage.styles';
 
@@ -38,11 +39,13 @@ export default function ImoveisPage() {
     else p.set(campo, valor);
     if (campo === 'negocio') p.delete('max');
     if (campo === 'tipo' && valor === 'terreno') p.delete('quartos');
-    setParams(p, { replace: true, preventScrollReset: true });
+    marcarFiltro();
+    setParams(p, { replace: true, viewTransition: true });
   };
   const limpar = () => {
     setSoFavoritos(false);
-    setParams({}, { replace: true });
+    marcarFiltro();
+    setParams({}, { replace: true, viewTransition: true });
   };
 
   const lista = imoveis && filtrar(imoveis, f).filter((i) => !soFavoritos || favoritos.includes(i._id));
@@ -64,7 +67,7 @@ export default function ImoveisPage() {
         <Linha $alinhar="center">
           <strong aria-live="polite">{lista ? plural(lista.length, 'imóvel encontrado', 'imóveis encontrados') : ''}</strong>
           <Acoes>
-            <BotaoTexto type="button" aria-pressed={soFavoritos} onClick={() => setSoFavoritos(!soFavoritos)}>
+            <BotaoTexto type="button" aria-pressed={soFavoritos} onClick={() => comTransicao(() => setSoFavoritos(!soFavoritos))}>
               {soFavoritos ? 'Mostrar todos' : `Ver favoritos (${favoritos.length})`}
             </BotaoTexto>
             <BotaoTexto type="button" onClick={limpar}>Limpar filtros</BotaoTexto>
@@ -77,7 +80,7 @@ export default function ImoveisPage() {
             {(semImoveis || !soFavoritos) && <BotaoLink href={zap(pedido(f))} target="_blank" rel="noreferrer">Pedir esta busca</BotaoLink>}
           </Vazio>
         ) : (
-          <ListaImoveis imoveis={lista} erro={erro} tentarDeNovo={tentarDeNovo} />
+          <ListaImoveis emFiltro imoveis={lista} erro={erro} tentarDeNovo={tentarDeNovo} />
         )}
       </Pilha>
     </Faixa>
