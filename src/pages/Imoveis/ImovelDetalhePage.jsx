@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import FotoImovel from '../../components/FotoImovel';
 import ListaImoveis from '../../components/ListaImoveis';
-import { Avatar, BotaoLink, BotaoTexto, Faixa, Linha, Opcao, Pilha, Rotulo, Texto, Titulo, TituloPagina } from '../../components/ui.styles';
-import { ehAluguel, ehTerreno, negocioTexto, parcelaMensal, precoTexto, proximasVisitas, reais, resumo, zap } from '../../lib/format';
+import { Avatar, BotaoLink, BotaoTexto, Faixa, Linha, Opcao, Pilha, Texto, Titulo, TituloPagina } from '../../components/ui.styles';
+import { ehAluguel, ehTerreno, negocioTexto, precoTexto, proximasVisitas, reais, resumo, zap } from '../../lib/format';
 import { opcoesDe, varia, vizinha } from '../../lib/opcoes';
 import { useFavoritos } from '../../lib/useFavoritos';
 import { useImoveis } from '../../lib/useImoveis';
@@ -13,7 +13,7 @@ import retrato from '../../assets/marilda-retrato.jpg';
 import NaoEncontradaPage from '../NaoEncontradaPage';
 import {
   Voltar, PrecoGrande, FotoPrincipal, Miniaturas, Miniatura, Corpo, Principal, Lateral, ListaFatos, Fato, Custo,
-  Simulador, Parcela, Faixas, Visita, VisitaTopo, Dupla, Periodo, Passo, Opcoes, OpcaoImovel,
+  Visita, VisitaTopo, Dupla, Periodo, Passo, Opcoes, OpcaoImovel,
 } from './ImovelDetalhePage.styles';
 
 function Galeria({ imovel }) {
@@ -38,33 +38,6 @@ function Galeria({ imovel }) {
         </Miniaturas>
       )}
     </Pilha>
-  );
-}
-
-function Deslizante({ id, rotulo, texto, valor, aoMudar, ...limites }) {
-  return (
-    <Rotulo htmlFor={id}>
-      <Faixas><span>{rotulo}</span><span>{texto}</span></Faixas>
-      <input id={id} type="range" value={valor} aria-valuetext={texto} onChange={(e) => aoMudar(Number(e.target.value))} {...limites} />
-    </Rotulo>
-  );
-}
-
-function Financiamento({ preco }) {
-  const [entrada, setEntrada] = useState(30);
-  const [prazo, setPrazo] = useState(30);
-  const [juros, setJuros] = useState(11.5);
-  const parcela = parcelaMensal(preco * (1 - entrada / 100), juros, prazo);
-
-  return (
-    <Simulador>
-      <Titulo $menor>Simule o financiamento</Titulo>
-      <p aria-live="polite">Parcela estimada<Parcela>{reais(parcela)} por mês</Parcela></p>
-      <Deslizante id="entrada" rotulo="Entrada" texto={`${entrada}% (${reais((preco * entrada) / 100)})`} valor={entrada} aoMudar={setEntrada} min={20} max={80} step={5} />
-      <Deslizante id="prazo" rotulo="Prazo" texto={`${prazo} anos`} valor={prazo} aoMudar={setPrazo} min={5} max={35} step={1} />
-      <Deslizante id="juros" rotulo="Juros ao ano" texto={`${juros.toLocaleString('pt-BR')}%`} valor={juros} aoMudar={setJuros} min={6} max={16} step={0.25} />
-      <small>Cálculo com parcelas fixas, sem seguros e taxas. Ajuste os juros à proposta do seu banco.</small>
-    </Simulador>
   );
 }
 
@@ -189,7 +162,6 @@ function Detalhe({ imovel, imoveis }) {
                 {custos.map(([t, v]) => <Custo key={t}><span>{t}</span><strong>{v}</strong></Custo>)}
               </Pilha>
             )}
-            {!aluguel && preco > 0 && <Financiamento preco={preco} />}
           </Principal>
           <Lateral><AgendarVisita imovel={imovel} opcao={temOpcoes ? atual : null} /></Lateral>
         </Corpo>

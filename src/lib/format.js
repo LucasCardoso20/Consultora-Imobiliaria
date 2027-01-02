@@ -42,12 +42,6 @@ export const resumo = (i) => {
 };
 export const zap = (texto) => `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(texto)}`;
 
-// Parcela fixa (tabela Price), sem seguros nem taxas.
-export const parcelaMensal = (valor, jurosAno, anos) => {
-  const i = Math.pow(1 + jurosAno / 100, 1 / 12) - 1;
-  return (valor * i) / (1 - Math.pow(1 + i, -anos * 12));
-};
-
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
 export const proximasVisitas = (quantas, inicio = new Date()) => {

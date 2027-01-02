@@ -122,28 +122,6 @@ export const Custo = styled.div`
   strong { white-space: nowrap; }
 `;
 
-export const Simulador = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: clamp(20px, 4vw, 36px);
-  border-radius: 6px;
-  background: ${colors.nevoa};
-  input { width: 100%; height: 44px; margin: 0; accent-color: ${colors.araucaria}; }
-  small { font-size: 14px; color: #33433d; }
-`;
-
-export const Parcela = styled.strong`
-  display: block;
-  font: 500 clamp(34px, 5vw, 52px) / 1.15 ${fonts.titulo};
-`;
-
-export const Faixas = styled.span`
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-`;
-
 export const Visita = styled.div`
   position: sticky;
   top: 24px;
