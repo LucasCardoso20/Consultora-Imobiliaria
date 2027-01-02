@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import FotoImovel from '../../components/FotoImovel';
 import ListaImoveis from '../../components/ListaImoveis';
 import { Avatar, BotaoLink, BotaoTexto, Faixa, Linha, Opcao, Pilha, Rotulo, Texto, Titulo, TituloPagina } from '../../components/ui.styles';
-import { ehAluguel, negocioTexto, parcelaMensal, precoTexto, proximasVisitas, reais, zap } from '../../lib/format';
+import { ehAluguel, ehTerreno, negocioTexto, parcelaMensal, precoTexto, proximasVisitas, reais, resumo, zap } from '../../lib/format';
+import { opcoesDe, varia, vizinha } from '../../lib/opcoes';
 import { useFavoritos } from '../../lib/useFavoritos';
 import { useImoveis } from '../../lib/useImoveis';
 import { useTitulo } from '../../lib/useTitulo';
@@ -11,8 +12,8 @@ import { colors } from '../../theme';
 import retrato from '../../assets/marilda-retrato.jpg';
 import NaoEncontradaPage from '../NaoEncontradaPage';
 import {
-  Voltar, PrecoGrande, FotoPrincipal, Miniaturas, Miniatura, Corpo, Principal, Lateral, Fatos, Fato, Custo,
-  Simulador, Parcela, Faixas, Visita, VisitaTopo, Dupla, Periodo,
+  Voltar, PrecoGrande, FotoPrincipal, Miniaturas, Miniatura, Corpo, Principal, Lateral, ListaFatos, Fato, Custo,
+  Simulador, Parcela, Faixas, Visita, VisitaTopo, Dupla, Periodo, Passo, Opcoes, OpcaoImovel,
 } from './ImovelDetalhePage.styles';
 
 function Galeria({ imovel }) {
@@ -67,11 +68,11 @@ function Financiamento({ preco }) {
   );
 }
 
-function AgendarVisita({ imovel }) {
+function AgendarVisita({ imovel, opcao }) {
   const [visitas] = useState(() => proximasVisitas(6));
   const [escolhida, setEscolhida] = useState(visitas[0]);
   const { favoritos, alternar } = useFavoritos();
-  const mensagem = `Olá, Marilda! Gostaria de visitar: ${imovel.titulo}, ${imovel.bairro}. Sugestão: ${escolhida.dia}, ${escolhida.periodo}.`;
+  const mensagem = `Olá, Marilda! Gostaria de visitar: ${imovel.titulo}, ${imovel.bairro}${opcao ? `, na opção de ${resumo(opcao)}` : ''}. Sugestão: ${escolhida.dia}, ${escolhida.periodo}.`;
 
   return (
     <Visita>
@@ -79,6 +80,7 @@ function AgendarVisita({ imovel }) {
         <Avatar $tamanho={64} src={retrato} alt="" />
         <Titulo $menor>Agende uma visita</Titulo>
       </VisitaTopo>
+      {opcao && <p>Opção escolhida: <strong>{resumo(opcao)}</strong></p>}
       <p>Sugira um dia. A Marilda confirma o horário com você.</p>
       <Dupla role="group" aria-label="Dia">
         {visitas.map((v) => (
@@ -95,18 +97,49 @@ function AgendarVisita({ imovel }) {
   );
 }
 
+function Fatos({ imovel, atual, aoEscolher }) {
+  const opcoes = opcoesDe(imovel);
+  const fatos = [
+    ['area', 'm² de área', 'm² de área', 'área'],
+    ['quartos', 'quarto', 'quartos', 'quartos'],
+    ['banheiros', 'banheiro', 'banheiros'],
+    ['vagas', 'vaga', 'vagas'],
+  ].filter(([campo]) => atual[campo] > 0 || varia(imovel, campo) || (campo === 'quartos' && atual.quartos === 0));
+
+  return (
+    <ListaFatos aria-live="polite">
+      {fatos.map(([campo, um, varios, nome]) => {
+        const valor = atual[campo];
+        const studio = campo === 'quartos' && valor === 0;
+        const passo = (sentido, texto, sinal) => {
+          const proxima = vizinha(opcoes, atual, campo, sentido);
+          return <Passo type="button" aria-label={`${texto} ${nome}`} disabled={!proxima} onClick={() => aoEscolher(proxima)}>{sinal}</Passo>;
+        };
+        return (
+          <Fato key={campo}>
+            <dt>{studio ? 'sem quarto separado' : valor === 1 ? um : varios}</dt>
+            <dd>
+              {studio ? 'Studio' : valor?.toLocaleString('pt-BR') ?? '-'}
+              {nome && varia(imovel, campo) && <span>{passo(-1, 'Menos', '−')}{passo(1, 'Mais', '+')}</span>}
+            </dd>
+          </Fato>
+        );
+      })}
+    </ListaFatos>
+  );
+}
+
 function Detalhe({ imovel, imoveis }) {
   const aluguel = ehAluguel(imovel);
+  const opcoes = opcoesDe(imovel);
+  const temOpcoes = opcoes.length > 1;
+  const [atual, setAtual] = useState(opcoes[0]);
+  const oQue = ehTerreno(imovel) ? 'terreno' : 'imóvel';
+  const precoDe = (o) => precoTexto({ tipoNegocio: imovel.tipoNegocio, preco: o.preco });
   useTitulo(`${imovel.titulo}, ${imovel.bairro}`);
 
-  const fatos = [
-    [imovel.area, 'm² de área', 'm² de área'],
-    [imovel.quartos, 'quarto', 'quartos'],
-    [imovel.banheiros, 'banheiro', 'banheiros'],
-    [imovel.vagas, 'vaga', 'vagas'],
-  ].filter(([v]) => v > 0);
-
-  const { condominio, iptu, preco } = imovel;
+  const { condominio, iptu } = imovel;
+  const { preco } = atual;
   const temCustos = condominio != null || iptu != null;
   const custos = temCustos ? [
     preco && [aluguel ? 'Aluguel por mês' : 'Preço de venda', reais(preco)],
@@ -128,25 +161,37 @@ function Detalhe({ imovel, imoveis }) {
             <TituloPagina>{imovel.titulo}</TituloPagina>
             <Texto $tamanho={18} $cor={colors.cinza}>{[imovel.bairro, imovel.cidade].filter(Boolean).join(', ')}. {negocioTexto(imovel)}</Texto>
           </Pilha>
-          <PrecoGrande>{precoTexto(imovel)}</PrecoGrande>
+          <PrecoGrande aria-live="polite">{precoDe(atual)}</PrecoGrande>
         </Linha>
         <Galeria imovel={imovel} />
         <Corpo>
           <Principal>
-            <Fatos>
-              {fatos.map(([v, um, varios]) => <Fato key={varios}><dt>{v === 1 ? um : varios}</dt><dd>{v.toLocaleString('pt-BR')}</dd></Fato>)}
-            </Fatos>
-            {imovel.descricao && <Pilha><Titulo $menor>Como é o imóvel</Titulo><Texto $tamanho={18}>{imovel.descricao}</Texto></Pilha>}
+            <Pilha $gap={28}>
+              <Fatos imovel={imovel} atual={atual} aoEscolher={setAtual} />
+              {temOpcoes && (
+                <Pilha>
+                  <Titulo $menor>Opções deste {oQue}</Titulo>
+                  <Opcoes role="group" aria-label={`Opções deste ${oQue}`}>
+                    {opcoes.map((o, n) => (
+                      <OpcaoImovel key={n} type="button" aria-pressed={o === atual} onClick={() => setAtual(o)}>
+                        <strong>{resumo(o) || `Opção ${n + 1}`}</strong><span>{precoDe(o)}</span>
+                      </OpcaoImovel>
+                    ))}
+                  </Opcoes>
+                </Pilha>
+              )}
+            </Pilha>
+            {imovel.descricao && <Pilha><Titulo $menor>Como é o {oQue}</Titulo><Texto $tamanho={18}>{imovel.descricao}</Texto></Pilha>}
             {imovel.atencao && <Pilha><Titulo $menor>Vale saber antes da visita</Titulo><Texto $tamanho={18}>{imovel.atencao}</Texto></Pilha>}
             {custos.length > 0 && (
               <Pilha>
-                <Titulo $menor>Custos do imóvel</Titulo>
+                <Titulo $menor>Custos do {oQue}</Titulo>
                 {custos.map(([t, v]) => <Custo key={t}><span>{t}</span><strong>{v}</strong></Custo>)}
               </Pilha>
             )}
             {!aluguel && preco > 0 && <Financiamento preco={preco} />}
           </Principal>
-          <Lateral><AgendarVisita imovel={imovel} /></Lateral>
+          <Lateral><AgendarVisita imovel={imovel} opcao={temOpcoes ? atual : null} /></Lateral>
         </Corpo>
       </Pilha>
       {outros.length > 0 && (

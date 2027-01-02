@@ -4,18 +4,18 @@ import CampoSelecao from '../../components/CampoSelecao';
 import ListaImoveis from '../../components/ListaImoveis';
 import { BotaoLink, BotaoTexto, Faixa, Linha, Pilha, Texto, Titulo, TituloPagina } from '../../components/ui.styles';
 import { site } from '../../content/site';
-import { filtrar, negocios, opcoesBairro, ordens, precos, quartos } from '../../lib/filtros';
+import { filtrar, negocios, opcoesBairro, ordens, precos, quartos, tipos } from '../../lib/filtros';
 import { plural, reais, zap } from '../../lib/format';
 import { useFavoritos } from '../../lib/useFavoritos';
 import { useImoveis } from '../../lib/useImoveis';
 import { useTitulo } from '../../lib/useTitulo';
 import { Acoes, Filtros, Vazio } from './ImoveisPage.styles';
 
-const PADRAO = { negocio: 'todos', bairro: 'todos', quartos: '0', max: '0', ordem: 'destaque' };
+const PADRAO = { negocio: 'todos', tipo: 'todos', bairro: 'todos', quartos: '0', max: '0', ordem: 'destaque' };
 
 const pedido = (f) =>
   [
-    'Olá, Marilda! Procuro um imóvel',
+    `Olá, Marilda! Procuro um ${f.tipo === 'terreno' ? 'terreno' : 'imóvel'}`,
     f.negocio === 'venda' && ' para comprar',
     f.negocio === 'aluguel' && ' para alugar',
     f.bairro === 'todos' ? ` em ${site.regiao}` : ` no bairro ${f.bairro}`,
@@ -37,6 +37,7 @@ export default function ImoveisPage() {
     if (valor === PADRAO[campo]) p.delete(campo);
     else p.set(campo, valor);
     if (campo === 'negocio') p.delete('max');
+    if (campo === 'tipo' && valor === 'terreno') p.delete('quartos');
     setParams(p, { replace: true, preventScrollReset: true });
   };
   const limpar = () => {
@@ -54,8 +55,9 @@ export default function ImoveisPage() {
         <TituloPagina>Imóveis em {site.regiao}</TituloPagina>
         <Filtros role="search" aria-label="Filtrar imóveis">
           <CampoSelecao id="f-negocio" rotulo="Negócio" valor={f.negocio} aoMudar={mudar('negocio')} opcoes={negocios} />
+          <CampoSelecao id="f-tipo" rotulo="Tipo" valor={f.tipo} aoMudar={mudar('tipo')} opcoes={tipos} />
           <CampoSelecao id="f-bairro" rotulo="Bairro" valor={f.bairro} aoMudar={mudar('bairro')} opcoes={opcoesBairro(imoveis)} />
-          <CampoSelecao id="f-quartos" rotulo="Quartos" valor={f.quartos} aoMudar={mudar('quartos')} opcoes={quartos} />
+          {f.tipo !== 'terreno' && <CampoSelecao id="f-quartos" rotulo="Quartos" valor={f.quartos} aoMudar={mudar('quartos')} opcoes={quartos} />}
           <CampoSelecao id="f-max" rotulo="Preço máximo" valor={f.max} aoMudar={mudar('max')} opcoes={precos(f.negocio)} />
           <CampoSelecao id="f-ordem" rotulo="Ordenar por" valor={f.ordem} aoMudar={mudar('ordem')} opcoes={ordens} />
         </Filtros>

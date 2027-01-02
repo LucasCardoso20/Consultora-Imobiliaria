@@ -35,6 +35,8 @@ Só `marildasouzacorretora@gmail.com` entra no painel. Para mudar ou incluir alg
 
 - Endereço: o do site, seguido de `/painel`. Nenhuma página do site aponta para ele.
 - Ao salvar, o site já mostra a mudança. Não precisa publicar de novo.
+- "Tem mais de uma opção" cadastra tamanhos e preços diferentes no mesmo imóvel, como studio de 20 m² e 2 quartos de 30 m².
+- "Novo terreno" pede só o que vale para terreno, sem quartos, banheiros e vagas.
 - "Mostrar no site" desmarcado guarda o imóvel sem exibir.
 - Um depoimento só aparece com a autorização do cliente marcada.
 - As estrelas do depoimento são opcionais. Use só a nota que o cliente deu.

@@ -5,12 +5,17 @@ import { sugestoesBairro } from '../../content/site';
 import { urlFoto } from '../../lib/conteudo';
 import { escreverNumero, lerNumero } from '../../lib/numeros';
 import { api, enviarFoto, SessaoEncerrada } from '../../lib/painel';
-import { Aviso, Dica, Dupla, Entrada, Enviar, Estreito, Fotos, Marcar, Rodape } from './PainelPage.styles';
+import { Aviso, Dica, Dupla, Entrada, Enviar, Estreito, Fotos, Marcar, OpcaoForm, Rodape } from './PainelPage.styles';
 
-const NUMEROS = ['preco', 'condominio', 'iptu', 'area', 'quartos', 'banheiros', 'vagas'];
+const MEDIDAS = ['area', 'quartos', 'banheiros', 'vagas', 'preco'];
+const NUMEROS = [...MEDIDAS, 'condominio', 'iptu'];
+const TIPOS = [['imovel', 'Casa ou apartamento'], ['terreno', 'Terreno']];
+const escrever = (d, campos) => Object.fromEntries(campos.map((n) => [n, escreverNumero(d?.[n])]));
+const ler = (d, campos) => Object.fromEntries(campos.map((n) => [n, lerNumero(d[n])]));
+const comChave = (o) => ({ ...o, chave: crypto.randomUUID() });
 const NOTAS = [['', 'Sem nota'], ...[5, 4, 3, 2, 1].map((n) => [String(n), `${'★'.repeat(n)}${'☆'.repeat(5 - n)} (${n})`])];
 const IMOVEL = {
-  titulo: '', tipoNegocio: 'venda', bairro: '', cidade: 'Curitiba', descricao: '', atencao: '', fotos: [], destaque: false, publicado: true,
+  tipo: 'imovel', titulo: '', tipoNegocio: 'venda', bairro: '', cidade: 'Curitiba', descricao: '', atencao: '', fotos: [], destaque: false, publicado: true,
 };
 
 function Campo({ rotulo, dica, valor, aoMudar, ...resto }) {
@@ -152,47 +157,105 @@ function EditorFotos({ fotos, aoMudar, andamento, setAndamento, aoEncerrar }) {
   );
 }
 
-export function FormImovel({ item, aoSair, aoEncerrar }) {
+function CampoNumero({ valor, aoMudar, ...resto }) {
+  const arrumar = () => {
+    const pronto = escreverNumero(lerNumero(valor));
+    if (pronto !== valor) aoMudar(pronto);
+  };
+  return <Campo inputMode="decimal" autoComplete="off" valor={valor} aoMudar={aoMudar} onBlur={arrumar} {...resto} />;
+}
+
+function Medidas({ v, mudar, terreno, aluguel }) {
+  return (
+    <>
+      <Dupla $minimo={120}>
+        <CampoNumero rotulo="Área (m²)" valor={v.area} aoMudar={mudar('area')} />
+        {!terreno && (
+          <>
+            <CampoNumero rotulo="Quartos" placeholder="0 se for studio" valor={v.quartos} aoMudar={mudar('quartos')} />
+            <CampoNumero rotulo="Banheiros" valor={v.banheiros} aoMudar={mudar('banheiros')} />
+            <CampoNumero rotulo="Vagas" valor={v.vagas} aoMudar={mudar('vagas')} />
+          </>
+        )}
+      </Dupla>
+      <CampoNumero rotulo={aluguel ? 'Aluguel por mês (R$)' : 'Preço (R$)'} placeholder="Sob consulta" valor={v.preco} aoMudar={mudar('preco')} />
+    </>
+  );
+}
+
+function EditorOpcoes({ opcoes, aoMudar, terreno, aluguel }) {
+  const mudar = (chave) => (campo) => (valor) => aoMudar((lista) => lista.map((o) => (o.chave === chave ? { ...o, [campo]: valor } : o)));
+  // A nova opção repete a última, menos a área e o preço, que quase sempre mudam.
+  const adicionar = () => aoMudar((lista) => [...lista, comChave({ ...lista.at(-1), area: '', preco: '' })]);
+
+  return (
+    <>
+      {opcoes.map((o, n) => (
+        <OpcaoForm key={o.chave}>
+          <legend>Opção {n + 1}</legend>
+          <Medidas v={o} mudar={mudar(o.chave)} terreno={terreno} aluguel={aluguel} />
+          {opcoes.length > 1 && (
+            <div><BotaoTexto type="button" aria-label={`Remover opção ${n + 1}`} onClick={() => aoMudar((lista) => lista.filter((x) => x !== o))}>Remover</BotaoTexto></div>
+          )}
+        </OpcaoForm>
+      ))}
+      <div><BotaoTexto type="button" disabled={opcoes.length >= 30} onClick={adicionar}>Adicionar outra opção</BotaoTexto></div>
+    </>
+  );
+}
+
+export function FormImovel({ item, tipo, aoSair, aoEncerrar }) {
   const { v, mudar, mudou } = useCampos(() => ({
-    ...IMOVEL, ...item, ...Object.fromEntries(NUMEROS.map((n) => [n, escreverNumero(item?.[n])])),
+    ...IMOVEL, tipo: tipo || 'imovel', ...item, ...escrever(item, NUMEROS),
+    opcoes: (item?.opcoes || []).map((o) => comChave(escrever(o, MEDIDAS))),
   }));
   const [andamento, setAndamento] = useState('');
   const aluguel = v.tipoNegocio === 'aluguel';
-  const numero = (campo, rotulo, extra = {}) => (
-    <Campo rotulo={rotulo} inputMode="decimal" autoComplete="off" valor={v[campo]} aoMudar={mudar(campo)}
-      onBlur={() => { const pronto = escreverNumero(lerNumero(v[campo])); if (pronto !== v[campo]) mudar(campo)(pronto); }} {...extra} />
-  );
+  const terreno = v.tipo === 'terreno';
+  const temOpcoes = v.opcoes.length > 0;
+  const nome = terreno ? 'terreno' : 'imóvel';
+
+  // Ligar leva o que já foi digitado para a primeira opção. Desligar traz a primeira de volta.
+  const ligarOpcoes = (ligado) => {
+    const base = Object.fromEntries(MEDIDAS.map((m) => [m, (ligado ? v : v.opcoes[0])[m]]));
+    if (!ligado) MEDIDAS.forEach((m) => mudar(m)(base[m]));
+    mudar('opcoes')(ligado ? [comChave(base), comChave({ ...base, area: '', preco: '' })] : []);
+  };
+  const dados = () => ({
+    ...v, ...ler(v, NUMEROS),
+    opcoes: v.opcoes.map((o) => ler(o, MEDIDAS)).filter((o) => o.area || o.quartos != null || o.preco),
+  });
 
   return (
-    <Edicao titulo={item ? 'Editar imóvel' : 'Novo imóvel'} tipo="imoveis" item={item} mudou={mudou} ocupado={Boolean(andamento)}
-      nomeExcluir="este imóvel e as fotos" aoSair={aoSair} aoEncerrar={aoEncerrar}
-      dados={() => ({ ...v, ...Object.fromEntries(NUMEROS.map((n) => [n, lerNumero(v[n])])) })}
+    <Edicao titulo={`${item ? 'Editar' : 'Novo'} ${nome}`} tipo="imoveis" item={item} mudou={mudou} ocupado={Boolean(andamento)}
+      nomeExcluir={`este ${nome} e as fotos`} aoSair={aoSair} aoEncerrar={aoEncerrar} dados={dados}
     >
-      <Campo rotulo="Título" dica="Exemplo: Apartamento com varanda perto do parque" maxLength={120} required valor={v.titulo} aoMudar={mudar('titulo')} />
+      <Campo rotulo="Título" dica={`Exemplo: ${terreno ? 'Terreno plano perto do centro' : 'Apartamento com varanda perto do parque'}`} maxLength={120} required valor={v.titulo} aoMudar={mudar('titulo')} />
       <Dupla>
+        <CampoSelecao id="p-tipo" rotulo="Tipo" valor={v.tipo} aoMudar={mudar('tipo')} opcoes={TIPOS} />
         <CampoSelecao id="p-negocio" rotulo="Negócio" valor={v.tipoNegocio} aoMudar={mudar('tipoNegocio')} opcoes={[['venda', 'Venda'], ['aluguel', 'Aluguel']]} />
-        {numero('preco', aluguel ? 'Aluguel por mês (R$)' : 'Preço (R$)', { placeholder: 'Sob consulta' })}
       </Dupla>
       <Dupla>
         <Campo rotulo="Bairro" list="p-bairros" maxLength={80} required valor={v.bairro} aoMudar={mudar('bairro')} />
         <Campo rotulo="Cidade" maxLength={80} required valor={v.cidade} aoMudar={mudar('cidade')} />
       </Dupla>
       <datalist id="p-bairros">{sugestoesBairro.map((b) => <option key={b} value={b} />)}</datalist>
-      <Dupla $minimo={120}>
-        {numero('area', 'Área (m²)')}
-        {numero('quartos', 'Quartos')}
-        {numero('banheiros', 'Banheiros')}
-        {numero('vagas', 'Vagas')}
-      </Dupla>
+      <Titulo $menor>Tamanho e preço</Titulo>
+      <Caixa rotulo="Tem mais de uma opção" valor={temOpcoes} aoMudar={ligarOpcoes}
+        dica={terreno ? 'Exemplo: lotes de 250 m² e de 360 m².' : 'Exemplo: studio de 20 m² e apartamento de 2 quartos com 30 m².'} />
+      {temOpcoes
+        ? <EditorOpcoes opcoes={v.opcoes} aoMudar={mudar('opcoes')} terreno={terreno} aluguel={aluguel} />
+        : <Medidas v={v} mudar={mudar} terreno={terreno} aluguel={aluguel} />}
       <Dupla>
-        {numero('condominio', 'Condomínio por mês (R$)', { placeholder: '0 se não tiver' })}
-        {numero('iptu', 'IPTU por ano (R$)')}
+        <CampoNumero rotulo="Condomínio por mês (R$)" placeholder="Em branco se não souber" valor={v.condominio} aoMudar={mudar('condominio')} />
+        <CampoNumero rotulo="IPTU por ano (R$)" placeholder="Em branco se não souber" valor={v.iptu} aoMudar={mudar('iptu')} />
       </Dupla>
-      <Rotulo>Como é o imóvel<AreaTexto rows={6} maxLength={5000} value={v.descricao} onChange={(e) => mudar('descricao')(e.target.value)} /></Rotulo>
+      <Dica>Use 0 no condomínio só quando não houver taxa. O site vai mostrar "Não tem".</Dica>
+      <Rotulo>Como é o {nome}<AreaTexto rows={6} maxLength={5000} value={v.descricao} onChange={(e) => mudar('descricao')(e.target.value)} /></Rotulo>
       <Rotulo>
         Vale saber antes da visita
         <AreaTexto rows={3} maxLength={2000} value={v.atencao} onChange={(e) => mudar('atencao')(e.target.value)} />
-        <Dica>Opcional. Exemplo: o acesso é por escada.</Dica>
+        <Dica>Opcional. Exemplo: {terreno ? 'o terreno tem declive nos fundos.' : 'o acesso é por escada.'}</Dica>
       </Rotulo>
       <EditorFotos fotos={v.fotos} aoMudar={mudar('fotos')} andamento={andamento} setAndamento={setAndamento} aoEncerrar={aoEncerrar} />
       <Titulo $menor>No site</Titulo>

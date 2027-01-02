@@ -115,6 +115,7 @@ export default function HomePage() {
           <div>
             <Caminho to="/imoveis?negocio=venda"><strong>Comprar</strong><span>Veja os imóveis à venda.</span></Caminho>
             <Caminho to="/imoveis?negocio=aluguel"><strong>Alugar</strong><span>Veja os imóveis para alugar.</span></Caminho>
+            <Caminho to="/imoveis?tipo=terreno"><strong>Terrenos</strong><span>Veja os terrenos disponíveis.</span></Caminho>
             <Caminho as="a" href={zap('Olá, Marilda! Quero anunciar meu imóvel, que fica em: ')} target="_blank" rel="noreferrer">
               <strong>Anunciar</strong><span>Conte onde fica o seu imóvel, para vender ou alugar.</span>
             </Caminho>

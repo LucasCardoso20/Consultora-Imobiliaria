@@ -2,19 +2,23 @@ import { useCallback, useEffect, useState } from 'react';
 import FotoImovel from '../../components/FotoImovel';
 import Marca from '../../components/Marca';
 import { Botao, BotaoTexto, Linha, Texto } from '../../components/ui.styles';
-import { negocioTexto, precoTexto } from '../../lib/format';
+import { negocioTexto, precoTexto, resumo } from '../../lib/format';
 import { api, iniciar, sair, SessaoEncerrada } from '../../lib/painel';
 import { useTitulo } from '../../lib/useTitulo';
 import { CriarSenha, Entrar } from './Acesso';
 import { FormDepoimento, FormImovel } from './Formularios';
-import { Abas, Aviso, Corpo, Estreito, Item, Itens, Marcado, Topo } from './PainelPage.styles';
+import { Abas, Acoes, Aviso, Corpo, Estreito, Item, Itens, Marcado, Topo } from './PainelPage.styles';
 
-const ABAS = { imoveis: ['Imóveis', 'Novo imóvel'], depoimentos: ['Depoimentos', 'Novo depoimento'] };
+// Cada aba tem o nome e os botões de cadastro, com o tipo que cada um abre.
+const ABAS = {
+  imoveis: ['Imóveis e terrenos', [['Novo imóvel', 'imovel'], ['Novo terreno', 'terreno']]],
+  depoimentos: ['Depoimentos', [['Novo depoimento']]],
+};
 
 const Situacao = ({ ok, sim, nao }) => (ok ? sim : <em>{nao}</em>);
 
 function Lista({ tipo, itens, aoAbrir }) {
-  if (!itens.length) return <Texto>{tipo === 'imoveis' ? 'Nenhum imóvel cadastrado ainda. Comece em "Novo imóvel".' : 'Nenhum depoimento ainda. Comece em "Novo depoimento".'}</Texto>;
+  if (!itens.length) return <Texto>{tipo === 'imoveis' ? 'Nenhum imóvel cadastrado ainda. Comece em "Novo imóvel" ou "Novo terreno".' : 'Nenhum depoimento ainda. Comece em "Novo depoimento".'}</Texto>;
   return (
     <Itens>
       {itens.map((i) => (
@@ -25,7 +29,8 @@ function Lista({ tipo, itens, aoAbrir }) {
                 <FotoImovel imovel={i} foto={i.fotos[0]} sizes="96px" alt="" />
                 <span>
                   <strong>{i.titulo}</strong>
-                  <small>{i.bairro}. {negocioTexto(i)}, {precoTexto(i)}</small>
+                  <small>{i.bairro}. {negocioTexto(i)}. {precoTexto(i)}</small>
+                  <small>{resumo(i)}</small>
                   <small><Situacao ok={i.publicado} sim={i.destaque ? 'No site, em destaque' : 'No site'} nao="Fora do site" /></small>
                 </span>
               </>
@@ -60,7 +65,7 @@ function Conteudo({ aoEncerrar }) {
   useEffect(() => { carregar(); }, [carregar]);
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [editando]);
 
-  const abrir = (item) => { setRecado(''); setEditando({ item }); };
+  const abrir = (item, tipo) => { setRecado(''); setEditando({ item, tipo }); };
   const fechar = (mensagem) => {
     setEditando(null);
     if (!mensagem) return;
@@ -72,7 +77,7 @@ function Conteudo({ aoEncerrar }) {
   if (!dados) return <Estreito><Texto role="status">Carregando...</Texto></Estreito>;
   if (editando) {
     const Formulario = aba === 'imoveis' ? FormImovel : FormDepoimento;
-    return <Formulario item={editando.item} aoSair={fechar} aoEncerrar={aoEncerrar} />;
+    return <Formulario item={editando.item} tipo={editando.tipo} aoSair={fechar} aoEncerrar={aoEncerrar} />;
   }
   return (
     <Estreito>
@@ -82,7 +87,7 @@ function Conteudo({ aoEncerrar }) {
         ))}
       </Abas>
       {recado && <Aviso role="status">{recado} O site já está atualizado.</Aviso>}
-      <Linha><Botao type="button" onClick={() => abrir(null)}>{ABAS[aba][1]}</Botao></Linha>
+      <Acoes>{ABAS[aba][1].map(([nome, tipo]) => <Botao key={nome} type="button" onClick={() => abrir(null, tipo)}>{nome}</Botao>)}</Acoes>
       <Lista tipo={aba} itens={dados[aba]} aoAbrir={abrir} />
     </Estreito>
   );

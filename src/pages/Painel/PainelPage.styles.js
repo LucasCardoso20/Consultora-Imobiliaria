@@ -152,3 +152,20 @@ export const Rodape = styled.div`
   border-top: 1px solid ${colors.linha};
   background: ${colors.pedra};
 `;
+
+export const OpcaoForm = styled.fieldset`
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 20px 16px;
+  border: 1px solid ${colors.linha};
+  border-radius: 4px;
+  legend { padding: 0 8px; margin-left: -8px; font: 500 19px ${fonts.titulo}; }
+`;
+
+export const Acoes = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+`;

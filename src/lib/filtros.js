@@ -1,6 +1,8 @@
-import { ehAluguel, reais } from './format';
+import { ehAluguel, ehTerreno, reais } from './format';
+import { faixa, opcoesDe } from './opcoes';
 
 export const negocios = [['todos', 'Comprar ou alugar'], ['venda', 'Comprar'], ['aluguel', 'Alugar']];
+export const tipos = [['todos', 'Todos'], ['imovel', 'Casas e apartamentos'], ['terreno', 'Terrenos']];
 export const quartos = [['0', 'Qualquer'], ['1', '1 ou mais'], ['2', '2 ou mais'], ['3', '3 ou mais'], ['4', '4 ou mais']];
 export const ordens = [['destaque', 'Destaques'], ['menor', 'Menor preço'], ['maior', 'Maior preço'], ['area', 'Maior área']];
 
@@ -15,19 +17,24 @@ export const opcoesBairro = (imoveis) => {
   return [['todos', 'Todos'], ...[...nomes].sort((a, b) => a.localeCompare(b, 'pt-BR')).map((n) => [n, n])];
 };
 
+const menor = (i, campo, vazio) => faixa(i, campo)?.[0] || vazio;
 const ORDENAR = {
-  menor: (a, b) => (a.preco || Infinity) - (b.preco || Infinity),
-  maior: (a, b) => (b.preco || 0) - (a.preco || 0),
-  area: (a, b) => (b.area || 0) - (a.area || 0),
+  menor: (a, b) => menor(a, 'preco', Infinity) - menor(b, 'preco', Infinity),
+  maior: (a, b) => menor(b, 'preco', 0) - menor(a, 'preco', 0),
+  area: (a, b) => (faixa(b, 'area')?.[1] || 0) - (faixa(a, 'area')?.[1] || 0),
 };
+
+// Quartos e preço precisam caber na mesma opção do imóvel.
+const temOpcao = (i, f) =>
+  opcoesDe(i).some((o) => (o.quartos || 0) >= Number(f.quartos || 0) && (!Number(f.max) || (o.preco || 0) <= Number(f.max)));
 
 export const filtrar = (imoveis, f) => {
   const lista = imoveis.filter(
     (i) =>
       (f.negocio === 'todos' || (f.negocio === 'aluguel') === ehAluguel(i)) &&
+      (!f.tipo || f.tipo === 'todos' || (f.tipo === 'terreno') === ehTerreno(i)) &&
       (f.bairro === 'todos' || i.bairro === f.bairro) &&
-      (i.quartos || 0) >= Number(f.quartos || 0) &&
-      (!Number(f.max) || (i.preco || 0) <= Number(f.max)),
+      temOpcao(i, f),
   );
   return ORDENAR[f.ordem] ? lista.sort(ORDENAR[f.ordem]) : lista;
 };

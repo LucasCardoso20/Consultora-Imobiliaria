@@ -12,26 +12,38 @@ const numero = (v, rotulo, max = 1e9) => {
 
 export const ID_FOTO = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+const MEDIDAS = { area: ['Área', 1e7], quartos: ['Quartos', 99], banheiros: ['Banheiros', 99], vagas: ['Vagas', 99], preco: ['Preço', 1e9] };
+const DO_TERRENO = ['area', 'preco'];
+
+// Área, quartos, banheiros, vagas e preço. Terreno só tem área e preço.
+const medidas = (d, terreno) =>
+  Object.fromEntries(Object.entries(MEDIDAS).map(([campo, [rotulo, max]]) => [campo, terreno && !DO_TERRENO.includes(campo) ? null : numero(d?.[campo], rotulo, max)]));
+
+const porTamanho = (a, b) => (a.area ?? 0) - (b.area ?? 0) || (a.quartos ?? 0) - (b.quartos ?? 0) || (a.preco ?? 0) - (b.preco ?? 0);
+
 export function imovel(d) {
+  const terreno = d.tipo === 'terreno';
+  const opcoes = (Array.isArray(d.opcoes) ? d.opcoes : []).map((o) => medidas(o, terreno)).sort(porTamanho);
+  exigir(opcoes.length <= 30, 'Use até 30 opções por imóvel.');
+  exigir(opcoes.every((o) => o.area || o.quartos != null || o.preco), 'Preencha a área, os quartos ou o preço de cada opção.');
   const limpo = {
+    tipo: terreno ? 'terreno' : 'imovel',
     titulo: texto(d.titulo, 120),
     tipoNegocio: d.tipoNegocio === 'aluguel' ? 'aluguel' : 'venda',
     bairro: texto(d.bairro, 80),
     cidade: texto(d.cidade, 80) || 'Curitiba',
     descricao: texto(d.descricao, 5000),
     atencao: texto(d.atencao, 2000),
-    preco: numero(d.preco, 'Preço'),
+    // Com uma opção só, ela vira o próprio imóvel. Com várias, a menor fica como resumo.
+    ...(opcoes[0] ?? medidas(d, terreno)),
+    opcoes: opcoes.length > 1 ? opcoes : [],
     condominio: numero(d.condominio, 'Condomínio'),
     iptu: numero(d.iptu, 'IPTU'),
-    area: numero(d.area, 'Área', 1e7),
-    quartos: numero(d.quartos, 'Quartos', 99),
-    banheiros: numero(d.banheiros, 'Banheiros', 99),
-    vagas: numero(d.vagas, 'Vagas', 99),
     destaque: d.destaque === true,
     publicado: d.publicado === true,
     fotos: [...new Set(Array.isArray(d.fotos) ? d.fotos : [])],
   };
-  exigir(limpo.titulo, 'Escreva um título para o imóvel.');
+  exigir(limpo.titulo, 'Escreva um título.');
   exigir(limpo.bairro, 'Informe o bairro.');
   exigir(limpo.fotos.length <= 40, 'Use até 40 fotos por imóvel.');
   exigir(limpo.fotos.every((f) => typeof f === 'string' && ID_FOTO.test(f)), 'Uma das fotos não é válida. Envie de novo.');

@@ -59,9 +59,9 @@ export const Lateral = styled.aside`
   min-width: 0;
 `;
 
-export const Fatos = styled.dl`
+export const ListaFatos = styled.dl`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
   gap: 20px;
 `;
 
@@ -73,7 +73,44 @@ export const Fato = styled.div`
   padding-top: 12px;
   border-top: 3px solid ${colors.araucaria};
   dt { font-size: 15px; color: ${colors.cinza}; }
-  dd { font: 500 32px ${fonts.titulo}; }
+  dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font: 500 32px ${fonts.titulo}; }
+  dd span { display: inline-flex; gap: 6px; }
+`;
+
+export const Passo = styled.button`
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid ${colors.araucaria};
+  border-radius: 4px;
+  background: transparent;
+  color: ${colors.araucaria};
+  font: 500 24px/1 ${fonts.texto};
+  &:hover:not(:disabled) { background: ${colors.araucaria}; color: ${colors.pedra}; }
+  &:disabled { border-color: ${colors.linha}; color: ${colors.borda}; cursor: default; }
+`;
+
+export const Opcoes = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: 12px;
+`;
+
+export const OpcaoImovel = styled.button`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 72px;
+  padding: 14px 16px;
+  border: 1px solid ${colors.borda};
+  border-radius: 4px;
+  background: ${colors.branco};
+  color: ${colors.basalto};
+  text-align: left;
+  strong { font-weight: 600; }
+  strong::first-letter { text-transform: uppercase; }
+  &:hover { border-color: ${colors.araucaria}; }
+  &[aria-pressed='true'] { border-color: ${colors.araucaria}; background: ${colors.araucaria}; color: ${colors.pedra}; }
 `;
 
 export const Custo = styled.div`
